@@ -1,0 +1,2149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mr Plakides' Binary Arcade</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   VARIABLES & RESET
+═══════════════════════════════════════════ */
+:root {
+  --bg:         #080c18;
+  --bg2:        #0e1525;
+  --bg3:        #151f30;
+  --panel:      #111c2e;
+  --panel2:     #172035;
+  --border:     #1d3352;
+  --border2:    #264466;
+  --blue:       #38bdf8;
+  --blue-glow:  rgba(56,189,248,0.25);
+  --blue-dim:   #0a3d5c;
+  --green:      #34d399;
+  --green-glow: rgba(52,211,153,0.25);
+  --green-dim:  #0d4a30;
+  --red:        #fb7185;
+  --red-glow:   rgba(251,113,133,0.2);
+  --red-dim:    #7f1d2a;
+  --amber:      #fbbf24;
+  --amber-glow: rgba(251,191,36,0.2);
+  --amber-dim:  #6b3e0a;
+  --purple:     #a78bfa;
+  --purple-glow:rgba(167,139,250,0.2);
+  --text:       #e2e8f0;
+  --text-dim:   #7d95b5;
+  --text-muted: #4a637e;
+  --shadow:     0 8px 32px rgba(0,0,0,0.6);
+  --shadow-sm:  0 2px 12px rgba(0,0,0,0.4);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Nunito', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56,189,248,0.06) 0%, transparent 70%);
+}
+button {
+  font-family: 'Nunito', sans-serif;
+  cursor: pointer;
+  border: none;
+  outline: none;
+  transition: transform 0.13s cubic-bezier(0.34,1.56,0.64,1),
+              box-shadow 0.15s ease,
+              background 0.15s ease,
+              border-color 0.15s ease,
+              color 0.15s ease;
+  user-select: none;
+}
+button:hover:not(:disabled) { transform: translateY(-1px); }
+button:active:not(:disabled) { transform: scale(0.95) translateY(0); }
+button:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+input, select {
+  font-family: 'Nunito', sans-serif;
+  outline: none;
+}
+
+/* ═══════════════════════════════════════════
+   TOP BAR
+═══════════════════════════════════════════ */
+#topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  background: rgba(8,12,24,0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px; height: 56px;
+  box-shadow: 0 2px 20px rgba(0,0,0,0.5);
+}
+.tb-left { display: flex; align-items: center; gap: 12px; }
+#btn-hub {
+  background: var(--bg3); color: var(--text-dim); border: 1px solid var(--border);
+  border-radius: 9px; padding: 6px 14px; font-size: 0.83rem; font-weight: 800;
+  letter-spacing: 0.02em;
+}
+#btn-hub:hover { background: var(--border); color: var(--text); border-color: var(--border2); }
+#mode-label {
+  font-size: 0.95rem; font-weight: 800; color: var(--blue);
+  letter-spacing: 0.03em;
+  text-shadow: 0 0 12px var(--blue-glow);
+}
+.tb-right { display: flex; align-items: center; gap: 14px; }
+
+/* Player name chip in topbar */
+#player-chip {
+  font-size: 0.78rem; font-weight: 800; color: var(--text-dim);
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 99px; padding: 4px 12px;
+  white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis;
+}
+
+.tb-stat { display: flex; align-items: center; gap: 5px; }
+.tb-stat .lbl { color: var(--text-muted); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+#xp-val   { color: var(--amber);  font-family: 'VT323', monospace; font-size: 1.35rem; line-height: 1; transition: color 0.3s; }
+#level-val { color: var(--purple); font-family: 'VT323', monospace; font-size: 1.35rem; line-height: 1; }
+#streak-val { color: var(--red);   font-family: 'VT323', monospace; font-size: 1.35rem; line-height: 1; }
+#streak-icon { font-size: 1rem; line-height: 1; }
+.xp-bar-wrap {
+  width: 64px; height: 5px; background: var(--bg3);
+  border-radius: 99px; overflow: hidden;
+  border: 1px solid var(--border);
+}
+#xp-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber), var(--green));
+  border-radius: 99px;
+  width: 0%;
+  transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* ═══════════════════════════════════════════
+   MAIN CONTAINER
+═══════════════════════════════════════════ */
+#app {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 72px 16px 48px;
+}
+
+/* ═══════════════════════════════════════════
+   NAME SCREEN
+═══════════════════════════════════════════ */
+.name-screen {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; min-height: calc(100vh - 120px);
+  gap: 28px; text-align: center; animation: fade-in 0.5s ease;
+}
+.name-logo {
+  font-family: 'VT323', monospace;
+  font-size: clamp(3rem, 10vw, 5.5rem);
+  color: var(--blue);
+  text-shadow: 0 0 40px var(--blue-glow), 0 0 80px rgba(56,189,248,0.15);
+  letter-spacing: 0.06em;
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+.name-tagline {
+  font-size: 1rem; color: var(--text-dim); font-weight: 600; margin-top: -16px;
+}
+.name-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 20px; padding: 36px 40px;
+  width: 100%; max-width: 420px;
+  box-shadow: var(--shadow);
+}
+.name-card h2 {
+  font-size: 1.4rem; font-weight: 800; color: var(--text);
+  margin-bottom: 6px;
+}
+.name-card p { font-size: 0.9rem; color: var(--text-dim); margin-bottom: 22px; }
+.name-input {
+  width: 100%; background: var(--bg3);
+  border: 2px solid var(--border); border-radius: 12px;
+  color: var(--text); font-size: 1.3rem; font-weight: 700;
+  padding: 12px 16px; margin-bottom: 16px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  text-align: center;
+}
+.name-input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-glow);
+}
+.name-input::placeholder { color: var(--text-muted); font-weight: 600; }
+
+/* ═══════════════════════════════════════════
+   HUB
+═══════════════════════════════════════════ */
+#hub-title {
+  text-align: center;
+  font-family: 'VT323', monospace;
+  font-size: clamp(2.8rem, 8vw, 5rem);
+  color: var(--blue);
+  text-shadow: 0 0 30px var(--blue-glow), 0 0 60px rgba(56,189,248,0.15);
+  letter-spacing: 0.06em;
+  margin-bottom: 2px;
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+@keyframes glow-pulse {
+  0%,100% { text-shadow: 0 0 30px var(--blue-glow), 0 0 60px rgba(56,189,248,0.15); }
+  50%      { text-shadow: 0 0 55px var(--blue), 0 0 100px rgba(56,189,248,0.3); }
+}
+#hub-sub {
+  text-align: center; color: var(--text-dim);
+  font-size: 1rem; margin-bottom: 28px; font-weight: 700;
+}
+#hub-sub span { color: var(--blue); }
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 14px; margin-bottom: 24px;
+}
+.hub-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px 18px 18px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.34,1.56,0.64,1),
+              border-color 0.2s, box-shadow 0.2s;
+  position: relative; overflow: hidden;
+}
+.hub-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, transparent 60%, rgba(56,189,248,0.04));
+  pointer-events: none;
+}
+.hub-card:hover {
+  transform: translateY(-5px) scale(1.01);
+  border-color: var(--border2);
+  box-shadow: 0 12px 36px rgba(0,0,0,0.4), 0 0 0 1px var(--border2);
+}
+.hub-card:active { transform: scale(0.97); }
+.hub-card .card-icon { font-size: 2rem; line-height: 1; margin-bottom: 2px; }
+.hub-card .card-title { font-size: 1rem; font-weight: 900; color: var(--text); text-align: center; }
+.hub-card .card-desc { font-size: 0.78rem; color: var(--text-dim); text-align: center; line-height: 1.45; }
+.hub-card .card-play {
+  margin-top: 8px;
+  border-radius: 9px; padding: 8px 24px;
+  font-size: 0.85rem; font-weight: 900; letter-spacing: 0.06em;
+  color: var(--bg); width: 100%;
+}
+
+.trophy-section {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 18px; padding: 20px 22px;
+}
+.trophy-section h3 {
+  font-size: 0.78rem; color: var(--text-muted); font-weight: 800;
+  margin-bottom: 14px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.badge-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge-pill {
+  display: flex; align-items: center; gap: 7px;
+  border-radius: 99px; padding: 6px 14px;
+  font-size: 0.8rem; font-weight: 800;
+  transition: transform 0.2s;
+}
+.badge-pill:hover { transform: scale(1.05); }
+.badge-pill.unlocked {
+  background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.35);
+  color: var(--amber);
+  box-shadow: 0 0 12px rgba(251,191,36,0.1);
+}
+.badge-pill.locked {
+  background: var(--bg3); border: 1px solid var(--border);
+  color: var(--text-muted); filter: grayscale(1); opacity: 0.55;
+}
+.badge-pill .badge-icon { font-size: 1rem; }
+
+/* ═══════════════════════════════════════════
+   GAME PANEL
+═══════════════════════════════════════════ */
+.game-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 26px 24px 24px;
+  box-shadow: var(--shadow);
+  position: relative; overflow: hidden;
+}
+.game-panel::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--blue), transparent);
+  opacity: 0.5;
+}
+.game-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 18px; flex-wrap: wrap; gap: 10px;
+}
+.game-header h2 { font-size: 1.2rem; font-weight: 900; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.score-chip {
+  background: var(--bg3); border: 1px solid var(--border2);
+  border-radius: 99px; padding: 5px 18px;
+  font-family: 'VT323', monospace; font-size: 1.3rem;
+  color: var(--amber); letter-spacing: 0.02em;
+}
+
+/* Place values */
+.place-vals {
+  display: flex; justify-content: center;
+  margin-bottom: 4px;
+}
+.pv-cell {
+  width: 52px; text-align: center;
+  font-size: 0.67rem; font-weight: 800; color: var(--text-muted);
+  padding-bottom: 5px; border-bottom: 1px solid var(--border2);
+  letter-spacing: 0.01em;
+}
+.pv-cell.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+/* Binary display (read-only) */
+.binary-display {
+  display: flex; justify-content: center;
+  margin-bottom: 20px;
+}
+.bit-cell {
+  width: 52px; height: 54px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'VT323', monospace; font-size: 2.1rem;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  transition: all 0.2s ease;
+}
+.bit-cell:first-child { border-radius: 12px 0 0 12px; }
+.bit-cell:last-child  { border-radius: 0 12px 12px 0; }
+.bit-cell.on {
+  background: rgba(56,189,248,0.12);
+  color: var(--blue);
+  border-color: rgba(56,189,248,0.5);
+  box-shadow: inset 0 0 12px rgba(56,189,248,0.1);
+}
+.bit-cell.off { color: var(--text-muted); }
+
+/* Question number */
+.q-number-big {
+  text-align: center;
+  font-family: 'VT323', monospace; font-size: 5.5rem; color: var(--text);
+  line-height: 1; margin-bottom: 18px;
+  text-shadow: 0 0 30px rgba(226,232,240,0.1);
+}
+.q-label {
+  text-align: center; color: var(--text-dim);
+  font-size: 0.9rem; font-weight: 700; margin-bottom: 18px;
+}
+
+/* MCQ */
+.mcq-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; margin-bottom: 18px;
+}
+.mcq-btn {
+  background: var(--bg3); border: 2px solid var(--border);
+  border-radius: 14px; padding: 15px 10px;
+  font-size: 1.6rem; font-family: 'VT323', monospace; color: var(--text);
+  position: relative; overflow: hidden;
+}
+.mcq-btn::after {
+  content: ''; position: absolute; inset: 0;
+  background: rgba(255,255,255,0);
+  transition: background 0.15s;
+}
+.mcq-btn:hover:not(:disabled) {
+  border-color: var(--blue);
+  background: rgba(56,189,248,0.07);
+  box-shadow: 0 0 0 3px var(--blue-glow);
+  transform: translateY(-2px);
+}
+.mcq-btn.correct {
+  border-color: var(--green) !important;
+  background: rgba(52,211,153,0.12) !important;
+  color: var(--green) !important;
+  box-shadow: 0 0 20px var(--green-glow) !important;
+  transform: scale(1.02) !important;
+}
+.mcq-btn.wrong {
+  border-color: var(--red) !important;
+  background: rgba(251,113,133,0.1) !important;
+  color: var(--red) !important;
+  animation: shake 0.35s ease;
+}
+
+/* Toggle builder */
+.toggle-grid { display: flex; justify-content: center; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px; }
+.toggle-bit  { display: flex; flex-direction: column; align-items: center; gap: 0; flex: 0 0 52px; }
+.toggle-pv {
+  width: 52px; text-align: center;
+  font-size: 0.62rem; font-weight: 800; color: var(--text-muted);
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 5px;
+  letter-spacing: -0.01em;
+}
+.toggle-btn {
+  width: 52px; height: 52px;
+  font-family: 'VT323', monospace; font-size: 2.1rem;
+  border: 2px solid var(--border); background: var(--bg3); color: var(--text-muted);
+  position: relative; overflow: hidden;
+}
+.toggle-bit:first-child .toggle-btn { border-radius: 12px 0 0 12px; }
+.toggle-bit:last-child  .toggle-btn { border-radius: 0 12px 12px 0; }
+.toggle-btn.on {
+  background: rgba(56,189,248,0.15); border-color: rgba(56,189,248,0.6);
+  color: var(--blue);
+  box-shadow: 0 0 18px rgba(56,189,248,0.2), inset 0 0 10px rgba(56,189,248,0.06);
+}
+.toggle-btn:hover:not(:disabled) {
+  border-color: var(--blue-glow);
+  box-shadow: 0 0 0 2px var(--blue-glow);
+}
+.toggle-btn.pulse-on { animation: pulse-bit 0.25s ease; }
+@keyframes pulse-bit { 0%{transform:scale(1)} 50%{transform:scale(1.12)} 100%{transform:scale(1)} }
+
+.live-total {
+  text-align: center; margin-bottom: 18px; font-size: 1rem; font-weight: 700;
+  color: var(--text-dim);
+}
+.live-total .lv-num {
+  font-family: 'VT323', monospace; font-size: 2rem;
+  color: var(--blue); transition: color 0.3s;
+}
+.live-total .lv-num.match { color: var(--green); text-shadow: 0 0 14px var(--green-glow); }
+
+/* Feedback */
+.feedback-area {
+  text-align: center; padding: 13px 16px;
+  border-radius: 13px; margin-bottom: 14px;
+  font-size: 0.97rem; font-weight: 800;
+  min-height: 50px; display: flex; align-items: center; justify-content: center;
+  gap: 8px; transition: all 0.25s ease;
+  letter-spacing: 0.01em;
+}
+.feedback-area.correct {
+  background: rgba(52,211,153,0.1); color: var(--green);
+  border: 1px solid rgba(52,211,153,0.4);
+  box-shadow: 0 0 20px rgba(52,211,153,0.08);
+  animation: fb-pop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+.feedback-area.wrong {
+  background: rgba(251,113,133,0.08); color: var(--red);
+  border: 1px solid rgba(251,113,133,0.3);
+  animation: fb-pop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+.feedback-area.neutral {
+  background: var(--bg3); color: var(--text-dim);
+  border: 1px solid var(--border);
+}
+@keyframes fb-pop {
+  0% { transform: scale(0.96); opacity: 0.6; }
+  60% { transform: scale(1.02); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Explain panel */
+.explain-panel {
+  background: rgba(56,189,248,0.04); border: 1px solid rgba(56,189,248,0.2);
+  border-radius: 14px; padding: 15px 18px; margin-bottom: 14px; display: none;
+}
+.explain-panel.show { display: block; animation: slide-up 0.28s ease; }
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+.explain-panel h4 {
+  color: var(--blue); font-size: 0.8rem; font-weight: 900;
+  margin-bottom: 8px; letter-spacing: 0.06em; text-transform: uppercase;
+  display: flex; align-items: center; gap: 6px;
+}
+.explain-steps { font-size: 0.88rem; line-height: 1.75; color: var(--text); }
+.explain-steps .hl {
+  color: var(--amber); font-weight: 900;
+  font-family: 'VT323', monospace; font-size: 1.1rem;
+}
+
+/* Action buttons */
+.action-row {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  justify-content: center; margin-top: 6px;
+}
+.btn-primary {
+  background: var(--blue); color: #06101e;
+  border-radius: 12px; padding: 12px 30px;
+  font-size: 1rem; font-weight: 900; letter-spacing: 0.03em;
+  box-shadow: 0 4px 16px rgba(56,189,248,0.25);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--green);
+  box-shadow: 0 6px 22px var(--green-glow);
+}
+.btn-secondary {
+  background: var(--bg3); color: var(--text-dim);
+  border: 1px solid var(--border); border-radius: 12px;
+  padding: 12px 20px; font-size: 0.9rem; font-weight: 800;
+}
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--blue); color: var(--blue);
+  box-shadow: 0 0 0 2px var(--blue-glow);
+}
+.btn-hint {
+  background: rgba(251,191,36,0.08); color: var(--amber);
+  border: 1px solid rgba(251,191,36,0.3); border-radius: 12px;
+  padding: 12px 20px; font-size: 0.9rem; font-weight: 800;
+}
+.btn-hint:hover:not(:disabled) {
+  background: rgba(251,191,36,0.15);
+  box-shadow: 0 0 0 2px var(--amber-glow);
+}
+.btn-danger {
+  background: rgba(251,113,133,0.08); color: var(--red);
+  border: 1px solid rgba(251,113,133,0.25); border-radius: 12px;
+  padding: 12px 20px; font-size: 0.9rem; font-weight: 800;
+}
+.btn-danger:hover:not(:disabled) { background: rgba(251,113,133,0.15); }
+
+/* Progress bar */
+.progress-wrap { background: var(--bg3); border-radius: 99px; height: 7px; margin-bottom: 18px; overflow: hidden; border: 1px solid var(--border); }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--blue), var(--purple)); border-radius: 99px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+
+/* ═══════════════════════════════════════════
+   STREAK BANNER
+═══════════════════════════════════════════ */
+.streak-banner {
+  text-align: center; padding: 8px 16px; border-radius: 10px;
+  font-size: 0.9rem; font-weight: 900; color: var(--amber);
+  background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.25);
+  margin-bottom: 14px; animation: streak-flash 0.4s ease;
+  display: none;
+}
+.streak-banner.show { display: block; }
+@keyframes streak-flash { 0%{transform:scale(0.95);opacity:0;} 60%{transform:scale(1.02);} 100%{transform:scale(1);opacity:1;} }
+
+/* ═══════════════════════════════════════════
+   TIMER / SPEED RUN
+═══════════════════════════════════════════ */
+.timer-wrap { margin-bottom: 14px; }
+.timer-bar-bg {
+  background: var(--bg3); border-radius: 99px; height: 12px;
+  overflow: hidden; border: 1px solid var(--border);
+}
+#timer-bar {
+  height: 100%; border-radius: 99px; background: var(--green);
+  transition: width 0.25s linear, background 0.4s ease;
+}
+.timer-label {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 0.78rem; color: var(--text-muted); font-weight: 700; margin-top: 5px;
+}
+#timer-seconds { font-family: 'VT323', monospace; font-size: 1.3rem; color: var(--text); }
+
+.sr-input-wrap { display: flex; gap: 10px; justify-content: center; align-items: center; margin-bottom: 14px; }
+.sr-input {
+  background: var(--bg3); border: 2px solid var(--border); border-radius: 12px;
+  color: var(--text); font-size: 2rem; font-family: 'VT323', monospace;
+  text-align: center; width: 130px; padding: 8px 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  -moz-appearance: textfield;
+}
+.sr-input::-webkit-inner-spin-button,
+.sr-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+.sr-input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-glow);
+}
+
+/* ═══════════════════════════════════════════
+   LIGHT LAB
+═══════════════════════════════════════════ */
+.light-row {
+  display: flex; justify-content: center; gap: 0;
+  flex-wrap: nowrap; margin-bottom: 18px;
+  overflow-x: auto; padding-bottom: 4px;
+}
+/* Each column: label on top, button below — no gap between them so they're one unit */
+.bulb-wrap {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 0; flex: 0 0 auto; width: 64px;
+}
+.bulb-pv {
+  width: 64px; text-align: center;
+  font-size: 0.62rem; font-family: 'Nunito', sans-serif;
+  font-weight: 800; color: var(--text-muted);
+  padding-bottom: 5px;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 6px;
+}
+.bulb-pv.active { color: var(--blue); border-bottom-color: var(--blue); }
+.bulb-btn {
+  width: 56px; height: 70px;
+  border-radius: 12px; border: 2px solid var(--border);
+  background: var(--bg3);
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 3px;
+  transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+}
+.bulb-btn:hover:not(:disabled) {
+  border-color: var(--border2); transform: translateY(-3px) scale(1.05);
+}
+.bulb-btn.on {
+  background: rgba(56,189,248,0.14);
+  border-color: rgba(56,189,248,0.55);
+  box-shadow: 0 0 22px rgba(56,189,248,0.3), 0 0 44px rgba(56,189,248,0.1), inset 0 0 14px rgba(56,189,248,0.07);
+}
+.bulb-bit { font-family: 'VT323', monospace; font-size: 1.3rem; color: var(--text-muted); }
+.bulb-btn.on .bulb-bit { color: var(--blue); text-shadow: 0 0 8px var(--blue); }
+.bulb-emoji { font-size: 1.4rem; line-height: 1; }
+
+.light-readout { text-align: center; margin-bottom: 18px; }
+.light-binary {
+  font-family: 'VT323', monospace; font-size: 2rem;
+  letter-spacing: 0.08em; margin-bottom: 6px;
+}
+.light-binary .bit1 { color: var(--blue); text-shadow: 0 0 10px var(--blue-glow); }
+.light-binary .bit0 { color: var(--text-muted); }
+.light-denary {
+  font-size: 0.9rem; color: var(--text-dim); font-weight: 700;
+}
+.light-denary .ld-val {
+  font-family: 'VT323', monospace; font-size: 1.6rem; color: var(--green);
+  text-shadow: 0 0 12px var(--green-glow);
+}
+
+.target-area {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 14px; padding: 14px 18px; margin-bottom: 16px; text-align: center;
+}
+.target-area .t-label {
+  font-size: 0.72rem; color: var(--text-muted); font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 3px;
+}
+.target-area .t-number {
+  font-family: 'VT323', monospace; font-size: 3.2rem; color: var(--amber); line-height: 1;
+  text-shadow: 0 0 20px var(--amber-glow);
+}
+.target-area .t-status { font-size: 0.88rem; font-weight: 800; margin-top: 6px; }
+
+/* ═══════════════════════════════════════════
+   PIXEL FORGE
+═══════════════════════════════════════════ */
+.pixel-layout {
+  display: flex; gap: 14px; align-items: flex-start;
+  flex-wrap: wrap; justify-content: center;
+}
+.pixel-grid-wrap { flex: 0 0 auto; }
+.pixel-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 40px);
+  grid-template-rows: repeat(8, 40px);
+  gap: 2px;
+  border: 2px solid var(--border); border-radius: 10px;
+  padding: 4px; background: var(--bg3);
+  box-shadow: var(--shadow-sm);
+}
+.pixel-cell {
+  width: 40px; height: 40px; border-radius: 5px;
+  background: #e8eaf0; border: 1px solid rgba(0,0,0,0.08);
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.15s;
+}
+.pixel-cell.on {
+  background: var(--blue);
+  box-shadow: 0 0 10px rgba(56,189,248,0.5);
+  border-color: rgba(56,189,248,0.4);
+}
+.pixel-cell:hover { transform: scale(1.12); z-index: 2; }
+.pixel-cell.row-done { border-color: rgba(52,211,153,0.5); }
+
+.pixel-rows-panel { flex: 0 0 auto; min-width: 170px; }
+.pixel-row-item {
+  display: flex; align-items: center; gap: 6px;
+  height: 42px; border-radius: 7px; padding: 0 4px;
+  transition: background 0.3s;
+}
+.pixel-row-item.done { background: rgba(52,211,153,0.08); }
+.row-label { font-size: 0.65rem; color: var(--text-muted); font-weight: 800; width: 36px; text-align: right; }
+.row-bits { font-family: 'VT323', monospace; font-size: 1.05rem; letter-spacing: 0.03em; }
+.row-bits .rb1 { color: var(--blue); }
+.row-bits .rb0 { color: var(--text-muted); }
+.row-decimal { font-size: 0.82rem; font-family: 'Nunito', sans-serif; color: var(--text-muted); font-weight: 700; min-width: 24px; }
+.row-check { font-size: 0.8rem; opacity: 0; transition: opacity 0.3s; }
+.pixel-row-item.done .row-check { opacity: 1; }
+
+/* ═══════════════════════════════════════════
+   BUG HUNT
+═══════════════════════════════════════════ */
+.bug-display { text-align: center; margin-bottom: 18px; }
+.bug-claim { font-size: 0.9rem; font-weight: 700; color: var(--text-dim); margin-bottom: 4px; }
+.bug-denary-shown {
+  font-family: 'VT323', monospace; font-size: 4.5rem; color: var(--amber);
+  line-height: 1; text-shadow: 0 0 20px var(--amber-glow);
+}
+.bug-choices { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
+.bug-choice-btn {
+  border-radius: 14px; padding: 14px 30px;
+  font-size: 1.05rem; font-weight: 900; min-width: 160px;
+}
+.bug-ok  {
+  background: rgba(52,211,153,0.1); border: 2px solid rgba(52,211,153,0.4); color: var(--green);
+  box-shadow: 0 0 0 0 var(--green-glow);
+}
+.bug-ok:hover:not(:disabled) { background: rgba(52,211,153,0.18); box-shadow: 0 0 16px var(--green-glow); }
+.bug-fix {
+  background: rgba(251,113,133,0.1); border: 2px solid rgba(251,113,133,0.4); color: var(--red);
+}
+.bug-fix:hover:not(:disabled) { background: rgba(251,113,133,0.18); box-shadow: 0 0 16px var(--red-glow); }
+
+/* ═══════════════════════════════════════════
+   ACHIEVEMENT POPUP
+═══════════════════════════════════════════ */
+#achievement-popup {
+  position: fixed; bottom: 24px; right: 24px; z-index: 999;
+  background: var(--panel2); border: 1px solid rgba(251,191,36,0.45);
+  border-radius: 18px; padding: 14px 18px;
+  display: flex; align-items: center; gap: 12px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(251,191,36,0.15);
+  transform: translateX(120%); opacity: 0;
+  transition: transform 0.45s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
+  pointer-events: none; max-width: 310px;
+}
+#achievement-popup.show { transform: translateX(0); opacity: 1; }
+#ach-icon { font-size: 2rem; line-height: 1; }
+#ach-label { font-size: 0.68rem; color: var(--amber); font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 1px; }
+#ach-name { font-size: 0.95rem; font-weight: 900; color: var(--text); }
+#ach-desc { font-size: 0.78rem; color: var(--text-dim); margin-top: 1px; }
+
+/* ═══════════════════════════════════════════
+   LEVEL UP OVERLAY
+═══════════════════════════════════════════ */
+#levelup-overlay {
+  position: fixed; inset: 0; z-index: 998;
+  background: rgba(8,12,24,0.88);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+#levelup-overlay.show { opacity: 1; pointer-events: all; }
+.levelup-box { text-align: center; }
+.levelup-box .lu-icon { font-size: 4rem; margin-bottom: 6px; animation: spin-once 0.6s ease; }
+@keyframes spin-once { 0%{transform:rotate(-30deg) scale(0.5);opacity:0;} 70%{transform:rotate(5deg) scale(1.1);} 100%{transform:none;opacity:1;} }
+.levelup-box h2 {
+  font-family: 'VT323', monospace; font-size: 4.5rem;
+  color: var(--amber); letter-spacing: 0.06em;
+  text-shadow: 0 0 50px var(--amber-glow);
+  animation: pop-in 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+.levelup-box .lu-title {
+  font-size: 1.1rem; font-weight: 800; color: var(--text-dim); margin-top: 4px;
+  animation: pop-in 0.4s 0.1s both;
+}
+.levelup-box .lu-new {
+  font-size: 0.85rem; color: var(--purple); font-weight: 700; margin-top: 8px;
+  animation: pop-in 0.4s 0.2s both;
+}
+@keyframes pop-in {
+  from { transform: scale(0.5); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+/* ═══════════════════════════════════════════
+   COUNTDOWN
+═══════════════════════════════════════════ */
+#countdown-overlay {
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(8,12,24,0.92);
+  backdrop-filter: blur(6px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+#countdown-overlay.show { opacity: 1; pointer-events: all; }
+#countdown-num {
+  font-family: 'VT323', monospace; font-size: 11rem; color: var(--blue);
+  text-shadow: 0 0 80px var(--blue);
+  animation: cd-tick 1s ease-in-out infinite;
+}
+@keyframes cd-tick {
+  0%  { transform: scale(1.2); opacity: 0; }
+  25% { opacity: 1; transform: scale(1); }
+  85% { opacity: 1; }
+  100%{ opacity: 0; transform: scale(0.85); }
+}
+#countdown-mode-name {
+  font-size: 1rem; font-weight: 800; color: var(--text-dim); letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════
+   END SCREEN
+═══════════════════════════════════════════ */
+.end-screen { text-align: center; }
+.end-title {
+  font-family: 'VT323', monospace; font-size: 3rem; color: var(--blue);
+  letter-spacing: 0.05em; margin-bottom: 4px;
+}
+.end-msg { font-size: 1.1rem; font-weight: 800; margin: 6px 0 20px; }
+.pb-banner {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.35);
+  border-radius: 99px; padding: 5px 16px; font-size: 0.85rem; font-weight: 800;
+  color: var(--amber); margin-bottom: 16px;
+  animation: pop-in 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+.end-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 22px;
+}
+.end-stat {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 14px; padding: 14px 8px;
+  transition: transform 0.2s;
+}
+.end-stat:hover { transform: scale(1.03); }
+.end-stat .es-val { font-family: 'VT323', monospace; font-size: 2.6rem; display: block; line-height: 1; }
+.end-stat .es-lbl { font-size: 0.72rem; color: var(--text-muted); font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; display: block; }
+.end-badges h3 { font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 800; letter-spacing: 0.06em; margin-bottom: 12px; }
+
+/* ═══════════════════════════════════════════
+   PARTICLES (CSS only burst)
+═══════════════════════════════════════════ */
+.particle {
+  position: fixed; pointer-events: none; z-index: 9999;
+  width: 8px; height: 8px; border-radius: 50%;
+  animation: particle-burst 0.7s ease forwards;
+}
+@keyframes particle-burst {
+  0%   { transform: translate(0,0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+}
+
+/* ═══════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════ */
+@keyframes shake {
+  0%,100%{ transform: none; }
+  20%    { transform: translateX(-7px); }
+  40%    { transform: translateX(7px); }
+  60%    { transform: translateX(-4px); }
+  80%    { transform: translateX(4px); }
+}
+.shake { animation: shake 0.35s ease; }
+
+.fade-in { animation: fade-in 0.32s ease; }
+@keyframes fade-in { from{opacity:0;transform:translateY(6px);} to{opacity:1;transform:none;} }
+
+.bounce-in { animation: bounce-in 0.35s cubic-bezier(0.34,1.56,0.64,1) both; }
+@keyframes bounce-in {
+  from { transform: scale(0.85); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════ */
+@media (max-width: 620px) {
+  .pv-cell, .bit-cell { width: 40px; }
+  .bit-cell   { height: 44px; font-size: 1.7rem; }
+  .q-number-big { font-size: 3.8rem; }
+  .mcq-btn { font-size: 1.3rem; padding: 12px 8px; }
+  /* Builder toggle: scale down together */
+  .toggle-bit  { flex: 0 0 42px; }
+  .toggle-pv   { width: 42px; }
+  .toggle-btn  { width: 42px; height: 42px; font-size: 1.7rem; }
+  /* Light lab bulbs: scale down together */
+  .bulb-wrap   { width: 48px; }
+  .bulb-pv     { width: 48px; }
+  .bulb-btn    { width: 40px; height: 58px; }
+  .bulb-emoji  { font-size: 1.2rem; }
+  .pixel-cell  { width: 32px; height: 32px; }
+  .pixel-grid  {
+    grid-template-columns: repeat(8, 32px);
+    grid-template-rows: repeat(8, 32px);
+  }
+  .end-stats { grid-template-columns: 1fr 1fr; }
+  #achievement-popup { right: 12px; bottom: 12px; max-width: calc(100vw - 24px); }
+  .tb-stat .lbl { display: none; }
+  .xp-bar-wrap { display: none; }
+  #player-chip { display: none; }
+}
+@media (max-width: 460px) {
+  .game-panel { padding: 18px 12px; }
+  /* Tighten further on very small phones */
+  .toggle-bit  { flex: 0 0 36px; }
+  .toggle-pv   { width: 36px; }
+  .toggle-btn  { width: 36px; height: 36px; font-size: 1.4rem; }
+  .pv-cell, .bit-cell { width: 36px; }
+  .bit-cell    { height: 38px; font-size: 1.4rem; }
+  .bulb-wrap   { width: 40px; }
+  .bulb-pv     { width: 40px; font-size: 0.55rem; }
+  .bulb-btn    { width: 34px; height: 52px; }
+  .bulb-emoji  { font-size: 1rem; }
+  .bulb-bit    { font-size: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="tb-left">
+    <button id="btn-hub" onclick="showHub()">⬅ Hub</button>
+    <span id="mode-label">Binary Arcade</span>
+  </div>
+  <div class="tb-right">
+    <span id="player-chip">Player</span>
+    <div class="tb-stat"><span class="lbl">LVL</span><span id="level-val">1</span></div>
+    <div class="tb-stat"><span class="lbl">XP</span><span id="xp-val">0</span><div class="xp-bar-wrap"><div id="xp-bar"></div></div></div>
+    <div class="tb-stat"><span id="streak-icon">💫</span><span id="streak-val">0</span></div>
+  </div>
+</div>
+
+<!-- COUNTDOWN -->
+<div id="countdown-overlay">
+  <div id="countdown-mode-name"></div>
+  <div id="countdown-num">3</div>
+</div>
+
+<!-- LEVEL UP -->
+<div id="levelup-overlay">
+  <div class="levelup-box">
+    <div class="lu-icon">⭐</div>
+    <h2>LEVEL UP!</h2>
+    <div class="lu-title" id="lu-level-num"></div>
+    <div class="lu-new" id="lu-title-txt"></div>
+  </div>
+</div>
+
+<!-- ACHIEVEMENT -->
+<div id="achievement-popup">
+  <div id="ach-icon">🏆</div>
+  <div>
+    <div id="ach-label">Achievement Unlocked</div>
+    <div id="ach-name"></div>
+    <div id="ach-desc"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app"></div>
+
+<script>
+/* ════════════════════════════════════════
+   CONSTANTS
+════════════════════════════════════════ */
+const PLACE_VALS     = [128,64,32,16,8,4,2,1];
+const LVL_XP         = [0,100,250,500,1000,2000];
+const LVL_TITLES     = ['Bit Beginner','Binary Apprentice','Binary Scout','Data Engineer','Binary Master','Bit Legend'];
+const CORRECT_MSGS   = ['Correct! 🎉','Nailed it! ⚡','Nice work! ✅','Brilliant! 🌟','Spot on! 💥','You got it! 🔥'];
+const WRONG_MSGS     = ['Not quite — check the working below.','Close! See the explanation below.','Hmm, not this time. Here\'s the working:','Nearly! Check the explanation below.'];
+
+const BADGES = [
+  { id:'first',    icon:'🌟', name:'First Spark',    desc:'Got your first correct answer' },
+  { id:'streak5',  icon:'🔥', name:'On Fire',         desc:'5 correct answers in a row' },
+  { id:'streak10', icon:'💥', name:'Unstoppable',     desc:'10 correct answers in a row' },
+  { id:'perfect',  icon:'🎯', name:'Perfect Run',     desc:'Finished a quiz with no mistakes' },
+  { id:'speed15',  icon:'⚡', name:'Speed Demon',     desc:'15+ correct in Speed Run' },
+  { id:'debugger', icon:'🐛', name:'Debugger',        desc:'Bug Hunt with no mistakes' },
+  { id:'lightlab', icon:'💡', name:'Switch Master',   desc:'All 8 bulbs ON in Light Lab' },
+  { id:'pixel',    icon:'🎨', name:'Pixel Pro',       desc:'Decoded a Pixel Forge image' },
+  { id:'boss',     icon:'🏆', name:'Bit Boss',        desc:'Reached Level 5' },
+];
+
+const PIXEL_IMAGES = {
+  'Smiley Face': [0b00111100,0b01000010,0b10100101,0b10000001,0b10100101,0b10011001,0b01000010,0b00111100],
+  'Arrow Up':    [0b00011000,0b00111100,0b01111110,0b11111111,0b00011000,0b00011000,0b00011000,0b00011000],
+  'Heart':       [0b01100110,0b11111111,0b11111111,0b11111111,0b01111110,0b00111100,0b00011000,0b00000000],
+  'Letter A':    [0b00111100,0b01100110,0b11000011,0b11000011,0b11111111,0b11000011,0b11000011,0b00000000],
+  'Pac-Man':     [0b00111100,0b01111110,0b11111100,0b11110000,0b11100000,0b11111100,0b01111110,0b00111100],
+};
+
+/* ════════════════════════════════════════
+   STATE
+════════════════════════════════════════ */
+let state = (() => {
+  try {
+    const s = JSON.parse(localStorage.getItem('binaryArcadeV2'));
+    return s || mkState();
+  } catch(e) { return mkState(); }
+})();
+
+function mkState() {
+  return { name:'', xp:0, level:1, streak:0, peakStreak:0, badges:[], personalBests:{} };
+}
+function saveState() {
+  localStorage.setItem('binaryArcadeV2', JSON.stringify(state));
+}
+
+/* ════════════════════════════════════════
+   AUDIO
+════════════════════════════════════════ */
+let ac = null;
+function getAC() {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  return ac;
+}
+function tone(freq, dur=0.12, type='sine', vol=0.12) {
+  try {
+    const a = getAC();
+    const o = a.createOscillator(), g = a.createGain();
+    o.connect(g); g.connect(a.destination);
+    o.frequency.setValueAtTime(freq, a.currentTime);
+    o.type = type;
+    g.gain.setValueAtTime(vol, a.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
+    o.start(); o.stop(a.currentTime + dur);
+  } catch(e){}
+}
+function sfxCorrect() { tone(660,0.08); setTimeout(()=>tone(880,0.12),70); setTimeout(()=>tone(1100,0.1),140); }
+function sfxWrong()   { tone(180,0.22,'sawtooth',0.1); }
+function sfxLevelUp() { [523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,0.18),i*100)); }
+function sfxClick()   { tone(440,0.05,'sine',0.06); }
+function sfxCount(n)  { tone(n===0?1047:440,0.15); }
+function sfxPixel()   { tone(550+(Math.random()*200),0.08,'sine',0.07); }
+
+/* ════════════════════════════════════════
+   PARTICLES
+════════════════════════════════════════ */
+function burst(x, y) {
+  const colours = ['var(--blue)','var(--green)','var(--amber)','var(--purple)','var(--red)'];
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const angle = (i / 14) * Math.PI * 2 + (Math.random()-0.5)*0.5;
+    const dist  = 60 + Math.random() * 60;
+    p.style.cssText = `
+      left:${x}px; top:${y}px;
+      background:${colours[i%colours.length]};
+      --dx:${Math.cos(angle)*dist}px;
+      --dy:${Math.sin(angle)*dist}px;
+    `;
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(), 750);
+  }
+}
+
+/* ════════════════════════════════════════
+   XP / LEVEL / STREAK / BADGES
+════════════════════════════════════════ */
+function addXP(n) {
+  const old = state.level;
+  state.xp += n;
+  let lv = 1;
+  for (let i = LVL_XP.length - 1; i >= 0; i--) {
+    if (state.xp >= LVL_XP[i]) { lv = i + 1; break; }
+  }
+  state.level = Math.min(lv, LVL_TITLES.length);
+  saveState(); updateTopBar();
+  if (state.level > old) showLevelUp(state.level);
+  if (state.level >= 5) checkBadge('boss');
+}
+
+function incStreak() {
+  state.streak++;
+  if (state.streak > state.peakStreak) state.peakStreak = state.streak;
+  if (state.streak >= 5)  checkBadge('streak5');
+  if (state.streak >= 10) checkBadge('streak10');
+  saveState(); updateTopBar();
+}
+function resetStreak() { state.streak = 0; saveState(); updateTopBar(); }
+
+function checkBadge(id) {
+  if (state.badges.includes(id)) return;
+  state.badges.push(id);
+  saveState();
+  const b = BADGES.find(x => x.id === id);
+  if (b) showAchievement(b);
+}
+
+function updateTopBar() {
+  document.getElementById('xp-val').textContent    = state.xp;
+  document.getElementById('level-val').textContent  = state.level;
+  document.getElementById('streak-val').textContent = state.streak;
+  document.getElementById('streak-icon').textContent = state.streak >= 5 ? '🔥' : state.streak >= 3 ? '✨' : '💫';
+  document.getElementById('player-chip').textContent = state.name ? `👤 ${state.name}` : 'Player';
+
+  const lo = LVL_XP[state.level - 1] || 0;
+  const hi = LVL_XP[state.level]     || LVL_XP[LVL_XP.length - 1];
+  const pct = hi > lo ? Math.min(100, ((state.xp - lo) / (hi - lo)) * 100) : 100;
+  document.getElementById('xp-bar').style.width = pct + '%';
+}
+
+/* ════════════════════════════════════════
+   OVERLAYS
+════════════════════════════════════════ */
+let achQueue = [], achRunning = false;
+function showAchievement(badge) {
+  achQueue.push(badge);
+  if (!achRunning) drainAch();
+}
+function drainAch() {
+  if (!achQueue.length) { achRunning = false; return; }
+  achRunning = true;
+  const b = achQueue.shift();
+  const p = document.getElementById('achievement-popup');
+  document.getElementById('ach-icon').textContent = b.icon;
+  document.getElementById('ach-name').textContent = b.name;
+  document.getElementById('ach-desc').textContent = b.desc;
+  p.classList.add('show');
+  tone(880,0.12); setTimeout(()=>tone(1100,0.1),100);
+  setTimeout(()=>{
+    p.classList.remove('show');
+    setTimeout(drainAch, 500);
+  }, 3400);
+}
+
+function showLevelUp(lv) {
+  sfxLevelUp();
+  const o = document.getElementById('levelup-overlay');
+  document.getElementById('lu-level-num').textContent = `Level ${lv}`;
+  document.getElementById('lu-title-txt').textContent = LVL_TITLES[lv - 1];
+  o.classList.add('show');
+  setTimeout(() => o.classList.remove('show'), 2000);
+}
+
+function countdown(modeName, cb) {
+  const o   = document.getElementById('countdown-overlay');
+  const num = document.getElementById('countdown-num');
+  const lbl = document.getElementById('countdown-mode-name');
+  lbl.textContent = modeName;
+  let c = 3;
+  o.classList.add('show');
+  num.textContent = c;
+  sfxCount(c);
+  const iv = setInterval(() => {
+    c--;
+    if (c === 0) { num.textContent = 'GO!'; sfxCount(0); }
+    else if (c < 0) {
+      clearInterval(iv);
+      o.classList.remove('show');
+      cb();
+    } else {
+      num.textContent = c;
+      sfxCount(c);
+    }
+  }, 850);
+}
+
+/* ════════════════════════════════════════
+   UTILITIES
+════════════════════════════════════════ */
+const toBin8     = n => (n >>> 0).toString(2).padStart(8, '0');
+const randInt    = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick       = arr => arr[randInt(0, arr.length - 1)];
+const shuffle    = a => { const r=[...a]; for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; };
+const setApp     = html => { document.getElementById('app').innerHTML = html; };
+const setMode    = name => { document.getElementById('mode-label').textContent = name; };
+const firstName  = () => state.name ? state.name.split(' ')[0] : 'there';
+
+function renderPV(activeBits) {
+  // activeBits: optional array of 0/1 to highlight active ones
+  return `<div class="place-vals">${PLACE_VALS.map((v,i) => {
+    const cls = activeBits && activeBits[i] === 1 ? 'pv-cell active' : 'pv-cell';
+    return `<div class="${cls}">${v}</div>`;
+  }).join('')}</div>`;
+}
+function renderBinDisplay(bin) {
+  const bits = [...bin];
+  return `<div class="binary-display">${bits.map((b,i) =>
+    `<div class="bit-cell ${b==='1'?'on':'off'}">${b}</div>`
+  ).join('')}</div>`;
+}
+function streakBannerHTML(n) {
+  if (n < 3) return '';
+  const msgs = {3:'3 in a row! 👌',5:'🔥 5 in a row! ON FIRE!',10:'💥 10 IN A ROW! UNSTOPPABLE!',15:'⚡ 15 IN A ROW! LEGENDARY!',20:'🏆 20 IN A ROW! HALL OF FAME!'};
+  const key = [20,15,10,5,3].find(k => n === k);
+  if (!key) return '';
+  return `<div class="streak-banner show">${msgs[key]}</div>`;
+}
+
+/* ════════════════════════════════════════
+   NAME SCREEN
+════════════════════════════════════════ */
+function showNameScreen() {
+  setMode('Binary Arcade');
+  setApp(`
+    <div class="name-screen">
+      <div class="name-logo">BINARY ARCADE</div>
+      <div class="name-tagline">The ultimate binary number game for Year 7!</div>
+      <div class="name-card bounce-in">
+        <h2>👋 What's your name?</h2>
+        <p>Enter your name to get started — it'll appear in the game!</p>
+        <input
+          type="text" id="name-inp" class="name-input"
+          placeholder="Your first name…"
+          maxlength="20"
+          onkeydown="if(event.key==='Enter')submitName()"
+          autocomplete="off" autofocus
+        >
+        <button class="btn-primary" style="width:100%;font-size:1.1rem;padding:14px"
+          onclick="submitName()">
+          Let's Go! 🚀
+        </button>
+      </div>
+    </div>
+  `);
+  // If already has a name, still show screen but pre-fill
+  if (state.name) document.getElementById('name-inp').value = state.name;
+}
+
+function submitName() {
+  sfxClick();
+  const inp = document.getElementById('name-inp');
+  const raw = (inp?.value || '').trim();
+  const name = raw.length > 0 ? raw : 'Player';
+  state.name = name;
+  saveState();
+  updateTopBar();
+  showHub();
+}
+
+/* ════════════════════════════════════════
+   HUB
+════════════════════════════════════════ */
+function showHub() {
+  if (window._srTimer) {
+    if (!confirm('Leave Speed Run? Your score so far won\'t be saved.')) return;
+    clearInterval(window._srTimer); window._srTimer = null;
+  }
+  setMode('Binary Arcade');
+
+  if (!state.name) { showNameScreen(); return; }
+
+  const modes = [
+    { icon:'🎯', title:'Binary Blaster',   desc:'See a binary number — pick the right denary value.',      fn:'startBlaster()',   bg:'var(--blue)' },
+    { icon:'🔧', title:'Binary Builder',   desc:'See a denary number — toggle bits to build the binary.', fn:'startBuilder()',   bg:'var(--green)' },
+    { icon:'⚡', title:'Speed Run',        desc:'60 seconds! Answer as many as you can!',                  fn:'startSpeedRun()',  bg:'var(--amber)' },
+    { icon:'🐛', title:'Bug Hunt',         desc:'Is the conversion right or wrong? You decide!',           fn:'startBugHunt()',   bg:'var(--red)' },
+    { icon:'💡', title:'Light Lab',        desc:'Toggle the light switches to explore binary live.',        fn:'showLightLab()',   bg:'var(--purple)' },
+    { icon:'🎨', title:'Pixel Forge',      desc:'Pixels are made of binary — draw your own art!',          fn:'showPixelForge()', bg:'var(--amber)' },
+  ];
+
+  const badgeHTML = BADGES.map(b => {
+    const u = state.badges.includes(b.id);
+    return `<div class="badge-pill ${u ? 'unlocked' : 'locked'}" title="${b.desc}">
+      <span class="badge-icon">${b.icon}</span>${b.name}
+    </div>`;
+  }).join('');
+
+  const greeting = `Hey, <span>${firstName()}</span>! Pick a game 👇`;
+  const pb = Object.entries(state.personalBests).map(([k,v])=>`${k}: ${v}`).join(' · ');
+
+  setApp(`
+    <div id="hub-title">BINARY ARCADE</div>
+    <div id="hub-sub">${greeting}</div>
+    <div class="hub-grid">
+      ${modes.map((m,i) => `
+        <div class="hub-card bounce-in" style="animation-delay:${i*0.05}s" onclick="${m.fn}">
+          <div class="card-icon">${m.icon}</div>
+          <div class="card-title">${m.title}</div>
+          <div class="card-desc">${m.desc}</div>
+          <button class="card-play" style="background:${m.bg}" onclick="event.stopPropagation();${m.fn}">PLAY</button>
+        </div>`).join('')}
+    </div>
+    <div class="trophy-section">
+      <h3>🏆 ${firstName()}'s Trophy Case — ${state.badges.length} / ${BADGES.length} unlocked</h3>
+      <div class="badge-grid">${badgeHTML}</div>
+      ${pb ? `<p style="font-size:0.75rem;color:var(--text-muted);margin-top:14px;font-weight:700">Personal Bests: ${pb}</p>` : ''}
+    </div>
+    <div style="text-align:center;margin-top:16px">
+      <button class="btn-secondary" style="font-size:0.8rem;padding:8px 16px" onclick="showNameScreen()">✏️ Change Name</button>
+      <button class="btn-danger" style="font-size:0.8rem;padding:8px 16px;margin-left:8px" onclick="resetAll()">🗑️ Reset Progress</button>
+    </div>
+  `);
+}
+
+/* ════════════════════════════════════════
+   BINARY BLASTER
+════════════════════════════════════════ */
+let blaster = {};
+
+function genBlasterQ(qNum) {
+  const bits = qNum < 6 ? 4 : qNum < 13 ? 6 : 8;
+  const max  = (1 << bits) - 1;
+  const correct = randInt(1, max);
+  const bin = toBin8(correct);
+  // Distractors: deliberately close wrong answers
+  const dSet = new Set([correct]);
+  const offsets = shuffle([1,2,4,8,16,32,64,128,-1,-2,-4,-8,-16,-32]);
+  for (const off of offsets) {
+    const v = correct + off;
+    if (v > 0 && v <= 255 && !dSet.has(v)) dSet.add(v);
+    if (dSet.size === 4) break;
+  }
+  while (dSet.size < 4) dSet.add(randInt(1, max));
+  return { bin, correct, options: shuffle([...dSet]), bits };
+}
+
+function startBlaster() {
+  sfxClick();
+  setMode('🎯 Binary Blaster');
+  blaster = { q:1, total:20, score:0, mistakes:0 };
+  countdown('Binary Blaster', renderBlasterQ);
+}
+
+function renderBlasterQ() {
+  const q = genBlasterQ(blaster.q);
+  blaster.cur = q;
+  const prog = ((blaster.q - 1) / blaster.total) * 100;
+  const bits = [...q.bin];
+  setApp(`
+    <div class="game-panel fade-in">
+      <div class="game-header">
+        <h2>🎯 Binary Blaster</h2>
+        <div class="score-chip">Q ${blaster.q}/${blaster.total} · ✅ ${blaster.score}</div>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" style="width:${prog}%"></div></div>
+      ${streakBannerHTML(state.streak)}
+      <div class="q-label">What is this binary number in denary?</div>
+      ${renderPV(bits.map(b=>+b))}
+      ${renderBinDisplay(q.bin)}
+      <div class="mcq-grid">
+        ${q.options.map(opt =>
+          `<button class="mcq-btn" id="mcq-${opt}" onclick="checkBlaster(${opt},this)">${opt}</button>`
+        ).join('')}
+      </div>
+      <div class="feedback-area neutral" id="fb">Choose the correct denary value ☝️</div>
+      <div class="explain-panel" id="exp"></div>
+      <div class="action-row">
+        <button class="btn-hint" id="hint-btn" onclick="blasterHint()">💡 Hint</button>
+        <button class="btn-secondary" id="next-btn" onclick="nextBlaster()" style="display:none">Next Question →</button>
+      </div>
+    </div>
+  `);
+}
+
+function checkBlaster(chosen, el) {
+  const q = blaster.cur;
+  const btns = document.querySelectorAll('.mcq-btn');
+  btns.forEach(b => b.disabled = true);
+  document.getElementById('hint-btn').disabled = true;
+
+  const correct = chosen === q.correct;
+  // Mark buttons
+  btns.forEach(b => {
+    const v = parseInt(b.textContent);
+    if (v === q.correct) b.classList.add('correct');
+    else if (v === chosen && !correct) b.classList.add('wrong');
+  });
+
+  const fb = document.getElementById('fb');
+  if (correct) {
+    sfxCorrect(); incStreak(); addXP(10);
+    blaster.score++;
+    fb.className = 'feedback-area correct';
+    fb.textContent = pick(CORRECT_MSGS);
+    if (blaster.score === 1) checkBadge('first');
+    // Particle burst from correct button
+    const r = el.getBoundingClientRect();
+    burst(r.left + r.width/2, r.top + r.height/2);
+  } else {
+    sfxWrong(); resetStreak(); blaster.mistakes++;
+    fb.className = 'feedback-area wrong';
+    fb.textContent = pick(WRONG_MSGS);
+    blasterExplain(q);
+  }
+
+  document.getElementById('next-btn').style.display = 'inline-flex';
+  if (blaster.q === blaster.total && blaster.mistakes === 0) checkBadge('perfect');
+}
+
+function blasterExplain(q) {
+  const bits  = [...q.bin];
+  const activ = PLACE_VALS.filter((_,i) => bits[i]==='1');
+  const exp   = document.getElementById('exp');
+  exp.className = 'explain-panel show';
+  exp.innerHTML = `
+    <h4>📖 How to work this out</h4>
+    <div class="explain-steps">
+      Look at each bit — only <span class="hl">1</span>s get added.<br>
+      The 1s are in columns: ${activ.map(v=>`<span class="hl">${v}</span>`).join(' + ')}
+      = <span class="hl">${q.correct}</span>
+      <br><em style="color:var(--text-muted);font-size:0.83rem">Zero bits mean that column is switched OFF — don't add it!</em>
+    </div>`;
+}
+
+function blasterHint() {
+  sfxClick();
+  const q   = blaster.cur;
+  const bits = [...q.bin];
+  const first = PLACE_VALS.findIndex((_,i) => bits[i]==='1');
+  const fb  = document.getElementById('fb');
+  fb.className  = 'feedback-area neutral';
+  fb.textContent = `💡 Hint: The biggest 1 is in the ${PLACE_VALS[first]} column. Start there!`;
+}
+
+function nextBlaster() {
+  sfxClick();
+  blaster.q++;
+  if (blaster.q > blaster.total) {
+    showEndScreen('blaster', blaster.score, blaster.total, blaster.mistakes);
+  } else {
+    renderBlasterQ();
+  }
+}
+
+/* ════════════════════════════════════════
+   BINARY BUILDER
+════════════════════════════════════════ */
+let builder = {};
+
+function genBuilderTarget(qNum) {
+  const bits = qNum < 5 ? 4 : qNum < 10 ? 6 : 8;
+  return randInt(1, (1 << bits) - 1);
+}
+
+function startBuilder() {
+  sfxClick();
+  setMode('🔧 Binary Builder');
+  builder = { q:1, total:15, score:0, mistakes:0, bits:[0,0,0,0,0,0,0,0] };
+  countdown('Binary Builder', renderBuilderQ);
+}
+
+function renderBuilderQ() {
+  const target = genBuilderTarget(builder.q);
+  builder.target = target;
+  builder.bits   = [0,0,0,0,0,0,0,0];
+  const prog = ((builder.q - 1) / builder.total) * 100;
+  setApp(`
+    <div class="game-panel fade-in">
+      <div class="game-header">
+        <h2>🔧 Binary Builder</h2>
+        <div class="score-chip">Q ${builder.q}/${builder.total} · ✅ ${builder.score}</div>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" style="width:${prog}%"></div></div>
+      ${streakBannerHTML(state.streak)}
+      <div class="q-label">Click the bits below to build this denary number:</div>
+      <div class="q-number-big">${target}</div>
+      <div class="q-label" style="margin-bottom:10px;color:var(--text-muted);font-size:0.82rem">
+        Tap a bit to flip it ON (1) or OFF (0) — the total updates live!
+      </div>
+      <div class="toggle-grid" id="tgrid">
+        ${PLACE_VALS.map((pv,i) => `
+          <div class="toggle-bit">
+            <div class="toggle-pv">${pv}</div>
+            <button class="toggle-btn" id="tb${i}" onclick="toggleBuilderBit(${i})">0</button>
+          </div>`).join('')}
+      </div>
+      <div class="live-total">Current value: <span class="lv-num" id="live-val">0</span> <span id="live-bin-str" style="font-family:'VT323',monospace;font-size:1.1rem;color:var(--text-muted);margin-left:8px">00000000</span></div>
+      <div class="feedback-area neutral" id="fb">Toggle the bits, then press Submit!</div>
+      <div class="explain-panel" id="exp"></div>
+      <div class="action-row">
+        <button class="btn-hint" id="hint-btn" onclick="builderHint()">💡 Hint</button>
+        <button class="btn-primary" id="submit-btn" onclick="checkBuilder()">✅ Submit Answer</button>
+        <button class="btn-secondary" id="next-btn" onclick="nextBuilder()" style="display:none">Next →</button>
+      </div>
+    </div>
+  `);
+}
+
+function toggleBuilderBit(i) {
+  sfxClick();
+  builder.bits[i] ^= 1;
+  const btn = document.getElementById(`tb${i}`);
+  btn.textContent = builder.bits[i];
+  btn.className   = 'toggle-btn' + (builder.bits[i] ? ' on pulse-on' : '');
+  setTimeout(() => btn.classList.remove('pulse-on'), 260);
+
+  const val = builder.bits.reduce((s,b,i) => s + b * PLACE_VALS[i], 0);
+  const lv  = document.getElementById('live-val');
+  lv.textContent = val;
+  lv.className   = 'lv-num' + (val === builder.target ? ' match' : '');
+  const lbs = document.getElementById('live-bin-str');
+  if (lbs) lbs.textContent = builder.bits.join('');
+
+  // Live hint: if correct, show small indicator without spoiling
+  if (val === builder.target) {
+    const fb = document.getElementById('fb');
+    fb.className  = 'feedback-area correct';
+    fb.textContent = '✅ That looks right! Press Submit to confirm!';
+  } else {
+    const fb = document.getElementById('fb');
+    if (fb.className.includes('correct') && val !== builder.target) {
+      fb.className  = 'feedback-area neutral';
+      fb.textContent = 'Toggle the bits, then press Submit!';
+    }
+  }
+}
+
+function checkBuilder() {
+  sfxClick();
+  const val = builder.bits.reduce((s,b,i) => s + b * PLACE_VALS[i], 0);
+  const fb  = document.getElementById('fb');
+  document.getElementById('submit-btn').disabled = true;
+  document.getElementById('hint-btn').disabled   = true;
+
+  // Lock toggles
+  document.querySelectorAll('.toggle-btn').forEach(b => b.disabled = true);
+
+  if (val === builder.target) {
+    sfxCorrect(); incStreak(); addXP(12); builder.score++;
+    fb.className  = 'feedback-area correct';
+    fb.textContent = `${pick(CORRECT_MSGS)} ${toBin8(builder.target)} = ${builder.target} ✅`;
+    if (builder.score === 1) checkBadge('first');
+    // Burst from submit button
+    const sb = document.getElementById('submit-btn');
+    if (sb) { const r = sb.getBoundingClientRect(); burst(r.left+r.width/2, r.top+r.height/2); }
+  } else {
+    sfxWrong(); resetStreak(); builder.mistakes++;
+    fb.className  = 'feedback-area wrong';
+    fb.textContent = `❌ You got ${val}, but the target is ${builder.target}.`;
+    builderExplain(builder.target);
+  }
+  document.getElementById('next-btn').style.display = 'inline-flex';
+  if (builder.q === builder.total && builder.mistakes === 0) checkBadge('perfect');
+}
+
+function builderExplain(target) {
+  const bin  = toBin8(target);
+  const bits = [...bin];
+  const used = PLACE_VALS.filter((_,i) => bits[i]==='1');
+  const exp  = document.getElementById('exp');
+  exp.className = 'explain-panel show';
+  exp.innerHTML = `
+    <h4>📖 How to build ${target}</h4>
+    <div class="explain-steps">
+      Binary of <span class="hl">${target}</span> is <span class="hl">${bin}</span><br>
+      Turn ON columns: ${used.map(v=>`<span class="hl">${v}</span>`).join(' + ')} = <span class="hl">${target}</span><br>
+      <em style="color:var(--text-muted);font-size:0.83rem">Work from left to right — ask "does ${target} fit in 128?" then 64, then 32…</em>
+    </div>`;
+}
+
+function builderHint() {
+  sfxClick();
+  const target = builder.target;
+  const bin    = toBin8(target);
+  const bits   = [...bin];
+  const first  = PLACE_VALS.find((_,i) => bits[i]==='1');
+  const fb     = document.getElementById('fb');
+  fb.className  = 'feedback-area neutral';
+  fb.textContent = `💡 Start with column ${first} — is ${first} ≤ ${target}? Yes! Turn it ON. Then work right.`;
+}
+
+function nextBuilder() {
+  sfxClick();
+  builder.q++;
+  if (builder.q > builder.total) {
+    showEndScreen('builder', builder.score, builder.total, builder.mistakes);
+  } else {
+    renderBuilderQ();
+  }
+}
+
+/* ════════════════════════════════════════
+   SPEED RUN
+════════════════════════════════════════ */
+let sr = {};
+
+function startSpeedRun() {
+  sfxClick();
+  setMode('⚡ Speed Run');
+  countdown('Speed Run', beginSpeedRun);
+}
+
+function beginSpeedRun() {
+  sr = { score:0, total:0, timeLeft:60, running:true, bits:[0,0,0,0,0,0,0,0] };
+  renderSpeedQ();
+  window._srTimer = setInterval(srTick, 1000);
+}
+
+function srTick() {
+  sr.timeLeft--;
+  const bar = document.getElementById('timer-bar');
+  const sec = document.getElementById('timer-seconds');
+  const pct = (sr.timeLeft / 60) * 100;
+  if (bar) {
+    bar.style.width = pct + '%';
+    bar.style.background = pct > 40 ? 'var(--green)' : pct > 20 ? 'var(--amber)' : 'var(--red)';
+  }
+  if (sec) sec.textContent = sr.timeLeft + 's';
+  if (sr.timeLeft <= 0) {
+    clearInterval(window._srTimer); window._srTimer = null;
+    sr.running = false;
+    const pb = state.personalBests['speedrun'] || 0;
+    if (sr.score > pb) state.personalBests['speedrun'] = sr.score;
+    saveState();
+    if (sr.score >= 15) checkBadge('speed15');
+    showEndScreen('speedrun', sr.score, sr.total, sr.total - sr.score);
+  }
+}
+
+function renderSpeedQ() {
+  const q = genBlasterQ(12); // always full 8-bit range for speed run
+  sr.cur = q;
+  const pb  = state.personalBests['speedrun'] || 0;
+  const pct = (sr.timeLeft / 60) * 100;
+
+  setApp(`
+    <div class="game-panel fade-in">
+      <div class="game-header">
+        <h2>⚡ Speed Run</h2>
+        <div class="score-chip">✅ ${sr.score} | PB: ${pb}</div>
+      </div>
+      <div class="timer-wrap">
+        <div class="timer-bar-bg"><div id="timer-bar" style="width:${pct}%;background:${pct>40?'var(--green)':pct>20?'var(--amber)':'var(--red)'}"></div></div>
+        <div class="timer-label"><span>Time remaining</span><span id="timer-seconds">${sr.timeLeft}s</span></div>
+      </div>
+      <div class="q-label">Convert to denary — type it and press Enter or GO!</div>
+      ${renderPV([...q.bin].map(b=>+b))}
+      ${renderBinDisplay(q.bin)}
+      <div class="sr-input-wrap">
+        <input type="number" id="sr-inp" class="sr-input" placeholder="?" min="0" max="255"
+          onkeydown="if(event.key==='Enter')checkSR()" autocomplete="off">
+        <button class="btn-primary" onclick="checkSR()">GO!</button>
+      </div>
+      <div class="feedback-area neutral" id="fb" style="font-family:'VT323',monospace;font-size:1.3rem">
+        Type the denary value and press GO!
+      </div>
+    </div>
+  `);
+  // Auto-focus input
+  setTimeout(() => document.getElementById('sr-inp')?.focus(), 50);
+}
+
+function checkSR() {
+  if (!sr.running) return;
+  const inp = document.getElementById('sr-inp');
+  if (!inp) return;
+  const val = parseInt(inp.value);
+  if (isNaN(val) || inp.value === '') {
+    const fb = document.getElementById('fb');
+    fb.className = 'feedback-area wrong';
+    fb.textContent = 'Enter a number first!';
+    return;
+  }
+  sr.total++; // count attempts here, not at render
+  const fb = document.getElementById('fb');
+  if (val === sr.cur.correct) {
+    sfxCorrect(); incStreak(); addXP(8); sr.score++;
+    fb.className  = 'feedback-area correct';
+    fb.textContent = `✅ ${val} — Correct!`;
+  } else {
+    sfxWrong(); resetStreak();
+    fb.className  = 'feedback-area wrong';
+    fb.textContent = `❌ It was ${sr.cur.correct}`;
+  }
+  inp.value = '';
+  setTimeout(() => { if (sr.running) renderSpeedQ(); }, 600);
+}
+
+/* ════════════════════════════════════════
+   BUG HUNT
+════════════════════════════════════════ */
+let bug = {};
+
+function genBugQ(qNum) {
+  const n       = randInt(5, 250);
+  const binStr  = toBin8(n);
+  const correct = n; // the REAL correct denary
+
+  const hasError = qNum < 7 || Math.random() < 0.65;
+  if (!hasError) return { binStr, claimed:correct, isCorrect:true, actual:correct };
+
+  const errs = ['off_place','missed_bit','extra_bit'];
+  const etype = pick(errs);
+  let claimed = correct;
+
+  if (etype === 'off_place') {
+    const pows = [1,2,4,8,16,32,64,128];
+    const off  = pick(pows);
+    claimed    = Math.max(1, Math.min(255, correct + (Math.random()<0.5 ? off : -off)));
+    if (claimed === correct) claimed = Math.max(1, correct + off);
+  } else if (etype === 'missed_bit') {
+    const bits    = [...binStr];
+    const active  = PLACE_VALS.filter((_,i) => bits[i]==='1');
+    if (active.length) claimed = correct - pick(active);
+  } else {
+    const bits    = [...binStr];
+    const inactive = PLACE_VALS.filter((_,i) => bits[i]==='0');
+    if (inactive.length) claimed = correct + pick(inactive);
+  }
+
+  claimed = Math.max(0, Math.min(255, claimed));
+  if (claimed === correct) claimed = correct + 1;
+
+  return { binStr, claimed, isCorrect:false, actual:correct, etype };
+}
+
+function startBugHunt() {
+  sfxClick();
+  setMode('🐛 Bug Hunt');
+  bug = { q:1, total:16, score:0, mistakes:0 };
+  countdown('Bug Hunt', renderBugQ);
+}
+
+function renderBugQ() {
+  const q = genBugQ(bug.q);
+  bug.cur = q;
+  const prog = ((bug.q-1)/bug.total)*100;
+  setApp(`
+    <div class="game-panel fade-in">
+      <div class="game-header">
+        <h2>🐛 Bug Hunt</h2>
+        <div class="score-chip">Q ${bug.q}/${bug.total} · ✅ ${bug.score}</div>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" style="width:${prog}%"></div></div>
+      ${streakBannerHTML(state.streak)}
+      <div class="q-label">
+        Someone converted this binary number — is their answer correct?
+      </div>
+      ${renderPV([...q.binStr].map(b=>+b))}
+      ${renderBinDisplay(q.binStr)}
+      <div class="bug-display">
+        <div class="bug-claim">Their answer is:</div>
+        <div class="bug-denary-shown">${q.claimed}</div>
+      </div>
+      <div class="bug-choices">
+        <button class="bug-choice-btn bug-ok"  onclick="checkBug(true)">✅ That's Correct!</button>
+        <button class="bug-choice-btn bug-fix" onclick="checkBug(false)">🐛 There's a Bug!</button>
+      </div>
+      <div class="feedback-area neutral" id="fb">Is their answer right or wrong? 🤔</div>
+      <div class="explain-panel" id="exp"></div>
+      <div class="action-row">
+        <button class="btn-hint" id="hint-btn" onclick="bugHint()">💡 Hint</button>
+        <button class="btn-secondary" id="next-btn" onclick="nextBug()" style="display:none">Next →</button>
+      </div>
+    </div>
+  `);
+}
+
+function checkBug(playerSaysOK) {
+  const q = bug.cur;
+  document.querySelectorAll('.bug-choice-btn').forEach(b => b.disabled = true);
+  document.getElementById('hint-btn').disabled = true;
+
+  const correct = playerSaysOK === q.isCorrect;
+  const fb = document.getElementById('fb');
+  if (correct) {
+    sfxCorrect(); incStreak(); addXP(15); bug.score++;
+    fb.className  = 'feedback-area correct';
+    fb.textContent = q.isCorrect
+      ? `${pick(CORRECT_MSGS)} Yes, it was correct!`
+      : `${pick(CORRECT_MSGS)} You spotted the bug! 🐛`;
+    if (bug.score===1) checkBadge('first');
+  } else {
+    sfxWrong(); resetStreak(); bug.mistakes++;
+    fb.className  = 'feedback-area wrong';
+    fb.textContent = q.isCorrect
+      ? `❌ Oops — it was actually correct! The answer really is ${q.actual}.`
+      : `❌ There was a bug! The real answer is ${q.actual}, not ${q.claimed}.`;
+    bugExplain(q);
+  }
+  document.getElementById('next-btn').style.display = 'inline-flex';
+  if (bug.q === bug.total && bug.mistakes === 0) checkBadge('debugger');
+}
+
+function bugExplain(q) {
+  const bits  = [...q.binStr];
+  const activ = PLACE_VALS.filter((_,i) => bits[i]==='1');
+  const exp   = document.getElementById('exp');
+  exp.className = 'explain-panel show';
+  exp.innerHTML = `
+    <h4>📖 The real working out</h4>
+    <div class="explain-steps">
+      Binary: <span class="hl">${q.binStr}</span><br>
+      ON bits: ${activ.map(v=>`<span class="hl">${v}</span>`).join(' + ')} = <span class="hl">${q.actual}</span><br>
+      ${q.isCorrect
+        ? `The answer shown (<span class="hl">${q.claimed}</span>) was correct ✅`
+        : `The answer shown was <span class="hl">${q.claimed}</span> — it should be <span class="hl">${q.actual}</span> ❌`
+      }
+    </div>`;
+}
+
+function bugHint() {
+  sfxClick();
+  const q    = bug.cur;
+  const bits = [...q.binStr];
+  const activ = PLACE_VALS.filter((_,i)=>bits[i]==='1');
+  const fb   = document.getElementById('fb');
+  fb.className  = 'feedback-area neutral';
+  fb.textContent = `💡 Add the columns with 1s: ${activ.join(' + ')} = ? Then compare!`;
+}
+
+function nextBug() {
+  sfxClick();
+  bug.q++;
+  if (bug.q > bug.total) {
+    showEndScreen('bughunt', bug.score, bug.total, bug.mistakes);
+  } else {
+    renderBugQ();
+  }
+}
+
+/* ════════════════════════════════════════
+   LIGHT LAB
+════════════════════════════════════════ */
+let light = {};
+
+function showLightLab() {
+  sfxClick();
+  setMode('💡 Light Lab');
+  light = { bits:[0,0,0,0,0,0,0,0], targetMode:false, target:0, solved:0 };
+  renderLightLab();
+}
+
+function renderLightLab() {
+  const l   = light;
+  const val = l.bits.reduce((s,b,i) => s + b*PLACE_VALS[i], 0);
+  const bin = l.bits.map(b=>b?'1':'0').join('');
+
+  setApp(`
+    <div class="game-panel fade-in">
+      <div class="game-header">
+        <h2>💡 Light Lab</h2>
+        <div class="score-chip">${l.targetMode ? `Solved: ${l.solved}` : 'Free Play'}</div>
+      </div>
+      <div class="q-label" style="margin-bottom:16px">
+        ${l.targetMode
+          ? '🎯 Toggle the bulbs to match the target number!'
+          : 'Click the bulbs to switch them ON 💡 or OFF ⬛ — watch the binary update!'}
+      </div>
+      <div class="light-row">
+        ${PLACE_VALS.map((pv,i) => `
+          <div class="bulb-wrap">
+            <div class="bulb-pv${l.bits[i]?' active':''}" id="bulb-pv-${i}">${pv}</div>
+            <button class="bulb-btn ${l.bits[i]?'on':''}" id="bulb-${i}" onclick="toggleBulb(${i})">
+              <span class="bulb-emoji">${l.bits[i]?'💡':'⬛'}</span>
+              <span class="bulb-bit">${l.bits[i]?'1':'0'}</span>
+            </button>
+          </div>`).join('')}
+      </div>
+      <div class="light-readout">
+        <div class="light-binary" id="light-bin">
+          ${[...bin].map(b => b==='1'
+            ? `<span class="bit1">1</span>`
+            : `<span class="bit0">0</span>`
+          ).join(' ')}
+        </div>
+        <div class="light-denary">Denary value = <span class="ld-val" id="light-den">${val}</span></div>
+      </div>
+      ${l.targetMode ? `
+        <div class="target-area" id="tgt-area">
+          <div class="t-label">🎯 Target Number</div>
+          <div class="t-number">${l.target}</div>
+          <div class="t-status" id="t-status">
+            ${val===l.target
+              ? '<span style="color:var(--green)">✅ Match! Press "New Target" to continue!</span>'
+              : `<span style="color:var(--text-dim)">${val < l.target ? '⬆️ Too small — keep going!' : '⬇️ Too big — switch some off!'}</span>`}
+          </div>
+        </div>` : ''}
+      <div class="action-row">
+        ${l.targetMode
+          ? `<button class="btn-primary" onclick="newLightTarget()">🎯 New Target</button>
+             <button class="btn-secondary" onclick="lightFreeMode()">🎮 Free Play</button>`
+          : `<button class="btn-primary" onclick="lightChallengeMode()">🎯 Challenge Mode</button>`}
+        <button class="btn-secondary" onclick="lightClear()">🔄 Clear</button>
+        <button class="btn-secondary" onclick="lightAll255()">⚡ All ON (255)</button>
+      </div>
+      ${!l.targetMode ? `
+        <div class="explain-panel show" style="margin-top:14px">
+          <h4>💡 Try This!</h4>
+          <div class="explain-steps">
+            Click bulbs to toggle them. Try turning on just the <span class="hl">128</span> bulb.
+            Now add <span class="hl">64</span>. What's the total?<br>
+            Turn <em>all</em> 8 bulbs on — what number do you get?
+          </div>
+        </div>` : ''}
+    </div>
+  `);
+}
+
+function toggleBulb(i) {
+  light.bits[i] ^= 1;
+  const val = light.bits.reduce((s,b,idx) => s + b*PLACE_VALS[idx], 0);
+  if (light.bits.every(b=>b===1)) checkBadge('lightlab');
+
+  // Update individual elements without full re-render
+  const bulb = document.getElementById(`bulb-${i}`);
+  if (bulb) {
+    bulb.className = 'bulb-btn' + (light.bits[i]?' on':'');
+    bulb.querySelector('.bulb-emoji').textContent = light.bits[i]?'💡':'⬛';
+    bulb.querySelector('.bulb-bit').textContent   = light.bits[i]?'1':'0';
+  }
+  const bin = light.bits.map(b=>b?'1':'0').join('');
+  const binEl = document.getElementById('light-bin');
+  if (binEl) binEl.innerHTML = [...bin].map(b=>b==='1'?`<span class="bit1">1</span>`:`<span class="bit0">0</span>`).join(' ');
+  const denEl = document.getElementById('light-den');
+  if (denEl) denEl.textContent = val;
+
+  // Update place-value label highlight
+  const pvEl = document.getElementById(`bulb-pv-${i}`);
+  if (pvEl) pvEl.className = 'bulb-pv' + (light.bits[i] ? ' active' : '');
+
+  if (light.targetMode) {
+    const st = document.getElementById('t-status');
+    if (st) {
+      if (val === light.target) {
+        st.innerHTML = '<span style="color:var(--green)">✅ Match! Press "New Target" to continue!</span>';
+        sfxCorrect(); addXP(10); light.solved++;
+        const chip = document.querySelector('.score-chip');
+        if (chip) chip.textContent = `Solved: ${light.solved}`;
+      } else {
+        st.innerHTML = `<span style="color:var(--text-dim)">${val<light.target?'⬆️ Too small — keep going!':'⬇️ Too big — switch some off!'}</span>`;
+      }
+    }
+  } else {
+    tone(220 + val * 2.5, 0.08, 'sine', 0.06); // Musical feedback in free play
+  }
+}
+
+function lightClear()         { light.bits=[0,0,0,0,0,0,0,0]; renderLightLab(); }
+function lightAll255()        { light.bits=[1,1,1,1,1,1,1,1]; checkBadge('lightlab'); renderLightLab(); }
+function lightChallengeMode() { light.targetMode=true; light.target=randInt(1,254); light.bits=[0,0,0,0,0,0,0,0]; renderLightLab(); }
+function lightFreeMode()      { light.targetMode=false; renderLightLab(); }
+function newLightTarget()     { light.target=randInt(1,254); light.bits=[0,0,0,0,0,0,0,0]; renderLightLab(); }
+
+/* ════════════════════════════════════════
+   PIXEL FORGE
+════════════════════════════════════════ */
+let pix = {};
+
+function showPixelForge() {
+  sfxClick();
+  setMode('🎨 Pixel Forge');
+  pix = {
+    grid:        Array(8).fill(null).map(()=>Array(8).fill(0)),
+    decodeMode:  false,
+    decodeImg:   null,
+    completedRows: new Set(),
+  };
+  renderPixelForge();
+}
+
+function renderPixelForge() {
+  const p = pix;
+
+  const gridHTML = p.grid.map((row,ri) =>
+    row.map((cell,ci) =>
+      `<div class="pixel-cell${cell?' on':''}${p.completedRows.has(ri)?' row-done':''}"
+        onclick="togglePixel(${ri},${ci})"></div>`
+    ).join('')
+  ).join('');
+
+  const rowsHTML = p.decodeMode
+    ? (() => {
+        return p.decodeImg.map((targetVal,ri) => {
+          const binStr  = toBin8(targetVal);
+          const done    = p.completedRows.has(ri);
+          const bitsHTML = [...binStr].map(b=>b==='1'?`<span class="rb1">1</span>`:`<span class="rb0">0</span>`).join('');
+          return `<div class="pixel-row-item${done?' done':''}" id="prow-${ri}">
+            <div class="row-label">Row ${ri+1}</div>
+            <div class="row-bits">${bitsHTML}</div>
+            <div class="row-decimal">${targetVal}</div>
+            <div class="row-check">✅</div>
+          </div>`;
+        }).join('');
+      })()
+    : p.grid.map((row,ri) => {
+        const val     = row.reduce((s,b,i)=>s+b*(1<<(7-i)),0);
+        const bitsHTML = row.map(b=>b?`<span class="rb1">1</span>`:`<span class="rb0">0</span>`).join('');
+        return `<div class="pixel-row-item" id="prow-${ri}">
+          <div class="row-label">Row ${ri+1}</div>
+          <div class="row-bits">${bitsHTML}</div>
+          <div class="row-decimal">${val}</div>
+        </div>`;
+      }).join('');
+
+  const imgOpts = Object.keys(PIXEL_IMAGES).map(k=>`<option value="${k}">${k}</option>`).join('');
+
+  setApp(`
+    <div class="game-panel fade-in">
+      <div class="game-header">
+        <h2>🎨 Pixel Forge</h2>
+        <div class="score-chip">${p.decodeMode?'🔍 Decode Mode':'✏️ Draw Mode'}</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin-bottom:14px">
+        <button class="btn-secondary" onclick="pixFreeMode()">✏️ Free Draw</button>
+        <select id="img-sel" style="background:var(--bg3);color:var(--text);border:1px solid var(--border2);
+          border-radius:10px;padding:8px 14px;font-family:'Nunito',sans-serif;font-weight:700;font-size:0.9rem;cursor:pointer">
+          ${imgOpts}
+        </select>
+        <button class="btn-primary" onclick="startDecodeMode()">🔍 Decode!</button>
+      </div>
+      ${p.decodeMode ? `
+        <div style="text-align:center;color:var(--amber);font-weight:800;font-size:0.88rem;margin-bottom:10px">
+          🎯 Click pixels to match the binary values shown on the right — reveal the hidden image!
+        </div>` : ''}
+      <div class="pixel-layout">
+        <div class="pixel-grid-wrap">
+          <div class="pixel-grid">${gridHTML}</div>
+        </div>
+        <div class="pixel-rows-panel">${rowsHTML}</div>
+      </div>
+      <div class="feedback-area neutral" id="pix-fb" style="margin-top:12px">
+        ${p.decodeMode
+          ? `${p.completedRows.size}/8 rows matched — keep going!`
+          : 'Click pixels to draw — watch the binary change! Each row is 8 bits.'}
+      </div>
+      <div class="action-row">
+        <button class="btn-secondary" onclick="pixClear()">🗑️ Clear</button>
+        <button class="btn-secondary" onclick="pixRandom()">🎲 Random</button>
+      </div>
+    </div>
+  `);
+}
+
+function togglePixel(ri,ci) {
+  pix.grid[ri][ci] ^= 1;
+  sfxPixel();
+  const cells = document.querySelectorAll('.pixel-cell');
+  const idx   = ri*8+ci;
+  if (cells[idx]) {
+    cells[idx].className = 'pixel-cell' +
+      (pix.grid[ri][ci]?' on':'') +
+      (pix.completedRows.has(ri)?' row-done':'');
+  }
+  updatePixelRow(ri);
+  if (pix.decodeMode) checkDecodeRow(ri);
+}
+
+function updatePixelRow(ri) {
+  const row  = pix.grid[ri];
+  const val  = row.reduce((s,b,i) => s+b*(1<<(7-i)), 0);
+  const prow = document.getElementById(`prow-${ri}`);
+  if (!prow) return;
+  const bits = prow.querySelector('.row-bits');
+  const dec  = prow.querySelector('.row-decimal');
+  if (bits) bits.innerHTML = row.map(b=>b?`<span class="rb1">1</span>`:`<span class="rb0">0</span>`).join('');
+  if (dec)  dec.textContent = val;
+}
+
+function checkDecodeRow(ri) {
+  const target = pix.decodeImg[ri];
+  const actual = pix.grid[ri].reduce((s,b,i)=>s+b*(1<<(7-i)), 0);
+  if (actual === target && !pix.completedRows.has(ri)) {
+    pix.completedRows.add(ri);
+    const prow = document.getElementById(`prow-${ri}`);
+    if (prow) prow.classList.add('done');
+    // mark grid row cells
+    const cells = document.querySelectorAll('.pixel-cell');
+    for (let ci=0; ci<8; ci++) {
+      const c = cells[ri*8+ci];
+      if (c) c.classList.add('row-done');
+    }
+    tone(660+ri*30, 0.1);
+    addXP(5);
+    const fb = document.getElementById('pix-fb');
+    if (fb) {
+      fb.className  = 'feedback-area correct';
+      fb.textContent = `✅ Row ${ri+1} matched! ${pix.completedRows.size}/8 rows done!`;
+    }
+  }
+  if (pix.completedRows.size === 8) {
+    setTimeout(()=>{
+      const fb = document.getElementById('pix-fb');
+      if (fb) { fb.className='feedback-area correct'; fb.textContent='🎉 Image fully decoded! Brilliant work!'; }
+      sfxCorrect(); addXP(25); checkBadge('pixel');
+    }, 200);
+  }
+}
+
+function startDecodeMode() {
+  sfxClick();
+  const key = document.getElementById('img-sel')?.value;
+  if (!key || !PIXEL_IMAGES[key]) return;
+  pix.decodeMode    = true;
+  pix.decodeImg     = PIXEL_IMAGES[key];
+  pix.completedRows = new Set();
+  pix.grid          = Array(8).fill(null).map(()=>Array(8).fill(0));
+  renderPixelForge();
+}
+
+function pixFreeMode()  { sfxClick(); pix.decodeMode=false; pix.decodeImg=null; pix.completedRows=new Set(); renderPixelForge(); }
+function pixClear()     { sfxClick(); pix.grid=Array(8).fill(null).map(()=>Array(8).fill(0)); pix.completedRows=new Set(); renderPixelForge(); }
+function pixRandom()    { sfxClick(); pix.grid=Array(8).fill(null).map(()=>Array(8).fill(null).map(()=>Math.random()<0.4?1:0)); pix.completedRows=new Set(); renderPixelForge(); }
+
+/* ════════════════════════════════════════
+   END SCREEN
+════════════════════════════════════════ */
+function showEndScreen(mode, score, total, mistakes) {
+  if (window._srTimer) { clearInterval(window._srTimer); window._srTimer = null; }
+  setMode('🏁 Results');
+
+  const pct    = total > 0 ? Math.round((score/total)*100) : 0;
+  const pb     = state.personalBests[mode] || 0;
+  const isPB   = score > pb;
+  if (isPB) { state.personalBests[mode] = score; saveState(); }
+
+  let msg, msgClr;
+  if (pct===100) { msg=`PERFECT, ${firstName()}! Absolutely flawless! 🌟`; msgClr='var(--green)'; }
+  else if(pct>=80){ msg=`Excellent work, ${firstName()}! 🔥`; msgClr='var(--blue)'; }
+  else if(pct>=60){ msg=`Good effort, ${firstName()}! Keep practising! 💪`; msgClr='var(--amber)'; }
+  else            { msg=`Keep going, ${firstName()} — you'll get there! 🚀`; msgClr='var(--red)'; }
+
+  const badgeHTML = BADGES.map(b=>{
+    const u = state.badges.includes(b.id);
+    return `<div class="badge-pill ${u?'unlocked':'locked'}">${b.icon} ${b.name}</div>`;
+  }).join('');
+
+  const restartFn = {blaster:'startBlaster()',builder:'startBuilder()',speedrun:'startSpeedRun()',bughunt:'startBugHunt()'}[mode]||'showHub()';
+
+  setApp(`
+    <div class="game-panel end-screen fade-in">
+      <div class="end-title">🏁 RESULTS</div>
+      <div class="end-msg" style="color:${msgClr}">${msg}</div>
+      ${isPB ? `<div class="pb-banner">🏆 New Personal Best!</div>` : ''}
+      <div class="end-stats">
+        <div class="end-stat">
+          <span class="es-val" style="color:var(--green)">${score}</span>
+          <span class="es-lbl">Correct</span>
+        </div>
+        <div class="end-stat">
+          <span class="es-val" style="color:var(--red)">${mistakes}</span>
+          <span class="es-lbl">Mistakes</span>
+        </div>
+        <div class="end-stat">
+          <span class="es-val" style="color:var(--amber)">${pct}%</span>
+          <span class="es-lbl">Accuracy</span>
+        </div>
+        <div class="end-stat">
+          <span class="es-val" style="color:var(--purple)">${state.peakStreak}</span>
+          <span class="es-lbl">Peak Streak</span>
+        </div>
+        <div class="end-stat">
+          <span class="es-val" style="color:var(--blue)">${state.xp}</span>
+          <span class="es-lbl">Total XP</span>
+        </div>
+        <div class="end-stat">
+          <span class="es-val" style="color:var(--amber);font-size:1.4rem">${LVL_TITLES[state.level-1]}</span>
+          <span class="es-lbl">Level ${state.level}</span>
+        </div>
+      </div>
+      <div class="end-badges">
+        <h3>🏆 ${firstName()}'s Trophy Case</h3>
+        <div class="badge-grid">${badgeHTML}</div>
+      </div>
+      <div class="action-row">
+        <button class="btn-primary" onclick="${restartFn}">🔄 Play Again</button>
+        <button class="btn-secondary" onclick="showHub()">🏠 Hub</button>
+      </div>
+    </div>
+  `);
+}
+
+/* ════════════════════════════════════════
+   RESET
+════════════════════════════════════════ */
+function resetAll() {
+  if (!confirm(`Reset all of ${firstName()}'s progress? This cannot be undone.`)) return;
+  sfxClick();
+  state = mkState();
+  saveState();
+  updateTopBar();
+  showNameScreen();
+}
+
+/* ════════════════════════════════════════
+   BOOT
+════════════════════════════════════════ */
+updateTopBar();
+// Show name screen if no name, hub otherwise
+if (!state.name) {
+  showNameScreen();
+} else {
+  showHub();
+}
+</script>
+</body>
+</html>
